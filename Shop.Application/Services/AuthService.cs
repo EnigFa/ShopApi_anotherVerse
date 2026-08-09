@@ -13,8 +13,11 @@ public class AuthService(
     IHashHelper _hashHelper,
     IJWTService _jwtService) : IAuthService
 {
-    public async Task<(UserReadDTO? User, string? Token)> RegisterAsync(
-        UserCreateDTO dto)
+    public async Task<(
+        UserReadDTO? User,
+        string? Token,
+        string? RefreshToken)> RegisterAsync(
+            UserCreateDTO dto)
     {
         var isExist = await _repository.IsExistEmailAsync(dto.Email);
 
@@ -23,33 +26,44 @@ public class AuthService(
             var hash = _hashHelper.Hash(dto.Password);
             var user = _mapper.Map<User>(dto);
 
-            var token = _jwtService.GenerateAccessToken(
-                _mapper.Map<UserLoginDTO>(user),
-                user.Role.ToString());
-
             var registerUser = await _repository.RegisterUserAsync(
                 user,
                 hash);
 
             if (registerUser != null)
             {
+                var token = _jwtService.GenerateAccessToken(
+                    _mapper.Map<UserLoginDTO>(registerUser),
+                    registerUser.Role.ToString());
+
+                var refreshToken =
+                    _jwtService.GenerateRefreshToken(
+                        registerUser.Id);
+
+                await _repository.AddRefreshTokenAsync(
+                    refreshToken);
+
                 return (
                     _mapper.Map<UserReadDTO>(registerUser),
-                    token);
+                    token,
+                    refreshToken.Token);
             }
         }
 
-        return (null, null);
+        return (null, null, null);
     }
 
-    public async Task<(UserReadDTO? User, string? Token)> LoginAsync(
-        UserLoginDTO dto)
+    public async Task<(
+        UserReadDTO? User,
+        string? Token,
+        string? RefreshToken)> LoginAsync(
+            UserLoginDTO dto)
     {
         var user = await _repository.GetByEmailAsync(dto.Email);
 
         if (user == null)
         {
-            return (null, null);
+            return (null, null, null);
         }
 
         var isValidPassword = _hashHelper.IsValidPassword(
@@ -58,15 +72,42 @@ public class AuthService(
 
         if (!isValidPassword)
         {
-            return (null, null);
+            return (null, null, null);
         }
 
         var token = _jwtService.GenerateAccessToken(
             dto,
             user.Role.ToString());
 
+        var refreshToken =
+            _jwtService.GenerateRefreshToken(user.Id);
+
+        await _repository.AddRefreshTokenAsync(
+            refreshToken);
+
         return (
             _mapper.Map<UserReadDTO>(user),
-            token);
+            token,
+            refreshToken.Token);
+    }
+
+    public async Task<string?> RefreshAccessTokenAsync(
+        string refreshToken)
+    {
+        var savedRefreshToken =
+            await _repository.GetValidRefreshTokenAsync(
+                refreshToken);
+
+        if (savedRefreshToken == null)
+        {
+            return null;
+        }
+
+        var userLoginDto = _mapper.Map<UserLoginDTO>(
+            savedRefreshToken.User);
+
+        return _jwtService.GenerateAccessToken(
+            userLoginDto,
+            savedRefreshToken.User.Role.ToString());
     }
 }

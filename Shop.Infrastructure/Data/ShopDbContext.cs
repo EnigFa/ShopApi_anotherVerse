@@ -7,7 +7,7 @@ using System.Text;
 
 namespace Shop.Infrastructure.Data;
 
-public class ShopDbContext:DbContext
+public class ShopDbContext : DbContext
 {
     public ShopDbContext(DbContextOptions<ShopDbContext> options) : base(options) { }
 
@@ -16,6 +16,7 @@ public class ShopDbContext:DbContext
     public DbSet<ProductImage> ProductImages { get; set; }
 
     public DbSet<User> Users { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
 
     // Автоматично встановлює CreatedAt і UpdatedAt перед збереженням
     public override int SaveChanges()

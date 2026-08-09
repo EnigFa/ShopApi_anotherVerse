@@ -1,11 +1,14 @@
 ﻿using Shop.Application.DTOs.UserDTOs;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Shop.Domain.Models;
 
 namespace Shop.Application.Interfaces.Services;
 
 public interface IJWTService
 {
-    public string GenerateAccessToken(UserLoginDTO userLoginDto, string role);
+    public string GenerateAccessToken(
+        UserLoginDTO userLoginDto,
+        string role);
+
+    public RefreshToken GenerateRefreshToken(
+        Guid userId);
 }

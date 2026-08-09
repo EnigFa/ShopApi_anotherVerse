@@ -9,4 +9,10 @@ public interface IAuthRepository
     Task<bool> IsExistEmailAsync(string email);
 
     Task<User?> GetByEmailAsync(string email);
+
+    Task<RefreshToken> AddRefreshTokenAsync(
+        RefreshToken refreshToken);
+
+    Task<RefreshToken?> GetValidRefreshTokenAsync(
+        string token);
 }

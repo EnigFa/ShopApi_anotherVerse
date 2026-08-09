@@ -38,4 +38,23 @@ public class AuthRepository(ShopDbContext _context) : IAuthRepository
         return await _context.Users
             .FirstOrDefaultAsync(user => user.Email == email);
     }
+
+    public async Task<RefreshToken> AddRefreshTokenAsync(
+        RefreshToken refreshToken)
+    {
+        await _context.RefreshTokens.AddAsync(refreshToken);
+        await _context.SaveChangesAsync();
+
+        return refreshToken;
+    }
+
+    public async Task<RefreshToken?> GetValidRefreshTokenAsync(
+        string token)
+    {
+        return await _context.RefreshTokens
+            .Include(refreshToken => refreshToken.User)
+            .FirstOrDefaultAsync(refreshToken =>
+                refreshToken.Token == token &&
+                refreshToken.ExpiresAt > DateTime.UtcNow);
+    }
 }
